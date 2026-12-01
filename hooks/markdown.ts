@@ -51,6 +51,79 @@ export function hardBreaks(markdown: string): string {
 const clean = (cell: string): string =>
   cell.replace(/\*\*|__|`/g, '').replace(/\\\|/g, '|').trim()
 
+// A markdown link: [text](url), with an optional "title". An image (![alt](src)) is not one.
+const LINK = /(?<!!)\[([^[\]]+)\]\(\s*<?([^\s()<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g
+
+// Cell text as drawn: each markdown link becomes its link text.
+export const cellText = (cell: string): string => cell.replace(LINK, '$1')
+
+// A run of cell text, and the URL of the link it is in (null for plain text).
+export type CellPiece = { text: string; href: string | null }
+
+// The cell as runs of plain text and link text, in order.
+function cellPieces(cell: string): CellPiece[] {
+  const pieces: CellPiece[] = []
+  let last = 0
+
+  for (const match of cell.matchAll(LINK)) {
+    if (match.index > last) {
+      pieces.push({ text: cell.slice(last, match.index), href: null })
+    }
+
+    pieces.push({ text: match[1] ?? '', href: match[2] ?? null })
+    last = match.index + match[0].length
+  }
+
+  return last < cell.length ? [...pieces, { text: cell.slice(last), href: null }] : pieces
+}
+
+// The cell wrapped as `wrapLines` wraps its text, each line as runs that keep their URL.
+// A space between two words takes the URL of the first space it stands for.
+export function wrapLinked(cell: string, width: number, measure: (text: string) => number = widthOf): CellPiece[][] {
+  const pieces = cellPieces(cell)
+  const chars = pieces.flatMap(piece => [...piece.text])
+  const urls = pieces.flatMap(piece => [...piece.text].map(() => piece.href))
+  const isSpace = (char: string | undefined): boolean => char !== undefined && /\s/.test(char)
+  let at = 0
+
+  return wrapLines(chars.join(''), width, Infinity, measure).map(line => {
+    const runs: CellPiece[] = []
+
+    while (isSpace(chars[at])) {
+      at++
+    }
+
+    for (const char of line) {
+      const href = urls[at] ?? null
+
+      if (char === ' ') {
+        while (isSpace(chars[at])) {
+          at++
+        }
+      } else {
+        at++
+      }
+
+      const tail = runs.at(-1)
+
+      if (tail !== undefined && tail.href === href) {
+        tail.text += char
+      } else {
+        runs.push({ text: char, href })
+      }
+    }
+
+    return runs
+  })
+}
+
+// The table as drawn. The parsed table keeps its links for the markdown copy.
+export const shownTable = (table: Table): Table => ({
+  ...table,
+  header: table.header.map(cellText),
+  rows: table.rows.map(row => row.map(cellText)),
+})
+
 export function cellsOf(line: string): string[] {
   const inner = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '')
 
@@ -283,8 +356,9 @@ const cutTo = (text: string, width: number): string => {
 
 // Natural column widths, narrowed from the widest down until the table fits.
 export function columnWidths(table: Table, maxWidth: number, gap: number): number[] {
-  const widths = table.header.map((cell, col) =>
-    Math.max(widthOf(cell), ...table.rows.map(row => widthOf(row[col] ?? ''))),
+  const shown = shownTable(table)
+  const widths = shown.header.map((cell, col) =>
+    Math.max(widthOf(cell), ...shown.rows.map(row => widthOf(row[col] ?? ''))),
   )
   const budget = maxWidth - gap * (widths.length - 1)
 
@@ -396,7 +470,8 @@ export function copyOf(reply: string, code: boolean): { text: string } | { messa
 }
 
 // A table as it is drawn, boxed in monospace, for pasting where markdown does not render.
-export function tableArt(table: Table): string {
+export function tableArt(source: Table): string {
+  const table = shownTable(source)
   const widths = table.header.map((cell, col) => Math.max(widthOf(cell), ...table.rows.map(row => widthOf(row[col] ?? ''))))
   const rule = (left: string, mid: string, right: string) => `${left}${widths.map(width => '─'.repeat(width + 2)).join(mid)}${right}`
   const row = (cells: readonly string[]) => `│${widths.map((width, col) => ` ${padCell(cells[col] ?? '', width, table.align[col] ?? 'left')} `).join('│')}│`
