@@ -4,7 +4,9 @@ import type { Engine } from 'claude-code/testing'
 
 import { inlineRuns } from '../hooks/blocks'
 import { hyperlinksFrom, safeHref, touchOf } from '../hooks/links'
-import { tableArt } from '../hooks/markdown'
+import { cellText, columnWidths, tableArt, wrapLinked } from '../hooks/markdown'
+import type { Table } from '../hooks/markdown'
+import { tableSvg } from '../hooks/svg-table'
 import noir from '../hooks/themes/noir'
 
 // Links, this turn's files, copy controls and folding.
@@ -68,6 +70,7 @@ test('hyperlinks are drawn where the terminal is known to draw them', () => {
   expect(hyperlinksFrom({ WT_SESSION: 'abc' })).toBe(true)
   expect(hyperlinksFrom({ TERM: 'xterm-kitty' })).toBe(true)
   expect(hyperlinksFrom({ TERM_PROGRAM: 'vscode' })).toBe(true)
+  expect(hyperlinksFrom({ TERM_PROGRAM: 'rex' })).toBe(true)
   expect(hyperlinksFrom({ VTE_VERSION: '7600' })).toBe(true)
   expect(hyperlinksFrom({ TERM_PROGRAM: 'Apple_Terminal', TERM_PROGRAM_VERSION: '453' })).toBe(false)
   expect(hyperlinksFrom({ TERM_PROGRAM: 'Apple_Terminal', TERM_PROGRAM_VERSION: '455.1' })).toBe(true)
@@ -235,4 +238,100 @@ test('a long code card on the desktop is cut at 24 lines until opened', async ($
   expect(await source(ui)).not.toContain('>line25<')
   await ui.press({ key: 'fold-0' })
   expect(await source(ui)).toContain('>line30<')
+})
+
+const LINKED = '| Ticket | Status |\n|---|---|\n| [DEVOPS-1](https://test.com/browse/DEVOPS-1) | done |\n| see [a](https://a.com) and [b](https://b.com) | open |'
+
+test('a markdown link in a table cell reads as its text', () => {
+  expect(cellText('[DEVOPS-1](https://test.com/browse/DEVOPS-1)')).toBe('DEVOPS-1')
+  expect(cellText('see [a](https://a.com) and [b](https://b.com)')).toBe('see a and b')
+  expect(cellText('[docs](https://test.com "Title")')).toBe('docs')
+  expect(cellText('[!99](https://gitlab.com/storable/devops/charts/gustp-application/-/merge_requests/99)')).toBe('!99')
+  expect(cellText('plain [brackets] and (parens)')).toBe('plain [brackets] and (parens)')
+  expect(cellText('![logo](https://test.com/logo.png)')).toBe('![logo](https://test.com/logo.png)')
+})
+
+test('a table column with a link is as wide as the link text, not its URL', () => {
+  const table: Table = { kind: 'table', header: ['T'], align: ['left'], rows: [['[DEVOPS-1](https://test.com/browse/DEVOPS-1)']] }
+
+  expect(columnWidths(table, 80, 2)).toEqual([8])
+})
+
+test('a terminal table draws a link cell as its text, without the markdown', async ($, on) => {
+  stub(on)
+  await start($)
+
+  const ui = await $.ui.mount(reply(LINKED))
+  const shown = shownLines((await ui.find({ type: 'Box' })) as Shown).join('\n')
+
+  expect(shown).toContain('DEVOPS-1')
+  expect(shown).toContain('see a and b')
+  expect(shown).not.toContain('](')
+  expect(shown).not.toContain('https://')
+  await ui.unmount()
+})
+
+type Shown = { type?: string; props?: Record<string, unknown>; children?: readonly (Shown | string)[] }
+
+// The text of a node and every node in it, joined.
+const flat = (node: Shown | string): string => (typeof node === 'string' ? node : (node.children ?? []).map(flat).join(''))
+
+// Each outer Text's whole text: one line of a drawn cell.
+const shownLines = (node: Shown | string | undefined): string[] =>
+  node === undefined || typeof node === 'string' ? [] : node.type === 'Text' ? [flat(node)] : (node.children ?? []).flatMap(shownLines)
+
+// Every Link's href.
+const hrefs = (node: Shown | string | undefined): unknown[] =>
+  node === undefined || typeof node === 'string' ? [] : [...(node.type === 'Link' ? [node.props?.href] : []), ...(node.children ?? []).flatMap(hrefs)]
+
+test('a wrapped cell keeps each piece of link text with its URL', () => {
+  expect(wrapLinked('see [a](https://a.com) and [b](https://b.com)', 80)).toEqual([
+    [
+      { text: 'see ', href: null },
+      { text: 'a', href: 'https://a.com' },
+      { text: ' and ', href: null },
+      { text: 'b', href: 'https://b.com' },
+    ],
+  ])
+  expect(wrapLinked('[alpha beta](https://x.com) gamma', 5)).toEqual([
+    [{ text: 'alpha', href: 'https://x.com' }],
+    [{ text: 'beta', href: 'https://x.com' }],
+    [{ text: 'gamma', href: null }],
+  ])
+  expect(wrapLinked('plain  words', 80)).toEqual([[{ text: 'plain words', href: null }]])
+  expect(wrapLinked('', 80)).toEqual([[]])
+})
+
+test('a link in a terminal table cell is a Link where the terminal draws them, and text elsewhere', async ($, on) => {
+  stub(on, { FORCE_HYPERLINK: '1' })
+  await start($)
+
+  const linked = await $.ui.mount(reply(LINKED))
+  const box = (await linked.find({ type: 'Box' })) as Shown
+  // safeHref gives the URL as the URL parser writes it, so a bare host gains its slash.
+  expect(hrefs(box)).toEqual(['https://test.com/browse/DEVOPS-1', 'https://a.com/', 'https://b.com/'])
+  expect(shownLines(box)).toContain('see a and b')
+  await linked.unmount()
+})
+
+test('a terminal that does not draw OSC 8 gets a table link as its text', async ($, on) => {
+  stub(on, { TERM: 'xterm-256color' })
+  await start($)
+
+  const ui = await $.ui.mount(reply(LINKED))
+  const box = (await ui.find({ type: 'Box' })) as Shown
+  expect(hrefs(box)).toEqual([])
+  expect(shownLines(box)).toContain('DEVOPS-1')
+})
+
+test('a desktop table card draws a link cell as its text, without the markdown', () => {
+  const card = tableSvg(
+    { kind: 'table', header: ['Ticket'], align: ['left'], rows: [['[DEVOPS-1](https://test.com/browse/DEVOPS-1)']] },
+    noir.palette,
+    700,
+  )
+
+  expect(card.source).toContain('DEVOPS-1')
+  expect(card.source).not.toContain('https://test.com')
+  expect(card.alt).not.toContain('https://test.com')
 })

@@ -2,7 +2,9 @@ import type { ElementTable, RenderSurface } from 'claude-code'
 
 import type { Prefs, Touch, TurnStats } from '../types'
 import { formatDuration, formatMs } from './format'
-import { columnWidths, hardBreaks, isShell, tableArt, widthOf, wrapLines } from './markdown'
+import { columnWidths, hardBreaks, isShell, tableArt, widthOf, wrapLinked } from './markdown'
+import type { CellPiece } from './markdown'
+import { safeHref } from './links'
 import { diffFenceTag, diffRows, fenceDiff, newOnly } from './diff-fence'
 import { FOLD_CODE, FOLD_ROWS, foldButton, shownCount } from './fold'
 import type { Segment, Table } from './markdown'
@@ -330,6 +332,31 @@ export function promptRow(look: Look, text: string, images?: ReturnType<Ui['Text
 
 const JUSTIFY = { left: 'flex-start', right: 'flex-end', center: 'center' } as const
 
+// One line of a cell. Link text is a Link where the surface draws links, else text in the
+// link colour. A line with no link text is one string.
+function cellLine(look: Look, pieces: readonly CellPiece[]) {
+  const { Link, Text } = look.ui
+  const { palette } = look.skin
+
+  if (pieces.every(piece => piece.href === null)) {
+    return pieces.map(piece => piece.text).join('')
+  }
+
+  return pieces.map(piece => {
+    const href = piece.href === null || look.links !== true ? null : safeHref(piece.href)
+
+    if (href !== null) {
+      return (
+        <Text color={palette.web} underline>
+          <Link href={href}>{piece.text}</Link>
+        </Text>
+      )
+    }
+
+    return piece.href === null ? piece.text : <Text color={palette.web}>{piece.text}</Text>
+  })
+}
+
 // The share of the reported width a table may take at its natural size. Past it, the
 // table spans its container and splits it between columns in proportion: the desktop
 // app reports the window's width, wider than the transcript column a reply sits in.
@@ -358,16 +385,16 @@ export function tableRows(look: Look, table: Table, maxWidth: number, control?: 
       {cells.map((cell, i) => (
         <Box {...size(i)} flexDirection="column" paddingX={CELL_PAD} alignItems={JUSTIFY[table.align[i] ?? 'left']}>
           {look.surface === 'terminal' ? (
-            wrapLines(cell, widths[i] ?? 0, Infinity).map(line => (
+            wrapLinked(cell, widths[i] ?? 0).map(pieces => (
               <Text color={palette.fg} bold={isHeader} wrap="truncate-end">
-                {line}
+                {cellLine(look, pieces)}
               </Text>
             ))
           ) : (
             // The desktop's column is narrower than the width it reports and its font is
             // proportional, so lines wrapped by cell count would be cut: the app wraps it (#105).
             <Text color={palette.fg} bold={isHeader} wrap="wrap">
-              {cell.split(/\s+/).filter(Boolean).join(' ')}
+              {cellLine(look, wrapLinked(cell, Infinity)[0] ?? [])}
             </Text>
           )}
         </Box>

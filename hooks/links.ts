@@ -9,7 +9,7 @@ export type HyperlinkEnv = Partial<
   Record<'FORCE_HYPERLINK' | 'TERM_PROGRAM' | 'TERM_PROGRAM_VERSION' | 'TERM' | 'WT_SESSION' | 'VTE_VERSION' | 'KONSOLE_VERSION' | 'TMUX' | 'CI', string | undefined>
 >
 
-const PROGRAMS = new Set(['iTerm.app', 'WezTerm', 'vscode', 'ghostty', 'Hyper', 'WarpTerminal', 'Tabby', 'rio'])
+const PROGRAMS = new Set(['iTerm.app', 'WezTerm', 'vscode', 'ghostty', 'Hyper', 'WarpTerminal', 'Tabby', 'rio', 'rex'])
 const TERMS = /^(xterm-kitty|xterm-ghostty|alacritty|foot|wezterm|contour)/
 
 // Whether the terminal draws OSC 8 links: `FORCE_HYPERLINK=1|0` decides outright; else the
