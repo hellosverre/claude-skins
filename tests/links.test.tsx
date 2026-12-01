@@ -5,6 +5,7 @@ import type { Engine } from 'claude-code/testing'
 import { inlineRuns } from '../hooks/blocks'
 import { hyperlinksFrom, safeHref, touchOf } from '../hooks/links'
 import { cellText, columnWidths, tableArt, wrapLinked } from '../hooks/markdown'
+import type { Table } from '../hooks/markdown'
 import { tableSvg } from '../hooks/svg-table'
 import noir from '../hooks/themes/noir'
 
@@ -251,9 +252,9 @@ test('a markdown link in a table cell reads as its text', () => {
 })
 
 test('a table column with a link is as wide as the link text, not its URL', () => {
-  const table = { kind: 'table', header: ['T'], align: ['left'], rows: [['[DEVOPS-1](https://test.com/browse/DEVOPS-1)']] } as const
+  const table: Table = { kind: 'table', header: ['T'], align: ['left'], rows: [['[DEVOPS-1](https://test.com/browse/DEVOPS-1)']] }
 
-  expect(columnWidths({ ...table, align: [...table.align], rows: table.rows.map(row => [...row]) }, 80, 2)).toEqual([8])
+  expect(columnWidths(table, 80, 2)).toEqual([8])
 })
 
 test('a terminal table draws a link cell as its text, without the markdown', async ($, on) => {
