@@ -310,7 +310,8 @@ export const literal = (text: string): string =>
 // and `/skin prompt plain` drops the outline for the skin's prompt marker.
 // On the desktop app the text is the app's own Markdown, which can be selected and copied;
 // a prompt too long for one Markdown block keeps the Text.
-export function promptRow(look: Look, text: string, images?: ReturnType<Ui['Text']>) {
+// `sentAt` is the date and time under it, with `/skin time on`.
+export function promptRow(look: Look, text: string, images?: ReturnType<Ui['Text']>, sentAt?: string) {
   const { Box, Markdown, Text } = look.ui
   const markdown = look.surface === 'terminal' ? null : literal(text)
   const plain = look.prefs.prompt === 'plain'
@@ -325,6 +326,7 @@ export function promptRow(look: Look, text: string, images?: ReturnType<Ui['Text
           <Markdown text={markdown} />
         )}
       </Box>
+      {sentAt === undefined ? '' : <Text color={look.skin.palette.muted}>{sentAt}</Text>}
       {images ?? ''}
     </Box>
   )
@@ -846,7 +848,8 @@ export function spinnerRow(look: Look, word: string, frame: number, elapsedMs: n
   )
 }
 
-export function footerRow(look: Look, word: string, durationMs: number, stats: TurnStats | undefined) {
+// `finishedAt` is the date and time at its end, with `/skin time on`.
+export function footerRow(look: Look, word: string, durationMs: number, stats: TurnStats | undefined, finishedAt?: string) {
   const { Text } = look.ui
   const { palette } = look.skin
   const facts = [
@@ -862,6 +865,7 @@ export function footerRow(look: Look, word: string, durationMs: number, stats: T
       {hasDiff ? '  ·  ' : ''}
       {hasDiff ? <Text color={palette.ok}>{`+${stats.added}`}</Text> : ''}
       {hasDiff ? <Text color={palette.err}>{` −${stats.removed}`}</Text> : ''}
+      {finishedAt === undefined ? '' : `  ·  ${finishedAt}`}
     </Text>
   )
 }

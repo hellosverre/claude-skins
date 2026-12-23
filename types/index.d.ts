@@ -39,6 +39,8 @@ export type Prefs = {
   band: boolean
   // When each plan limit resets, beside its meter in the band.
   countdown: boolean
+  // The date and time a turn finished, in its footer, and a prompt was sent, under its outline.
+  time: boolean
   clipOutput: boolean
   markdown: boolean
   quiet: boolean
@@ -123,6 +125,10 @@ declare module 'claude-code' {
       frame: number
       turns: Record<string, TurnStats>
       duration: StateFamily<number>
+      // When a prompt or a turn's footer was stored (epoch ms), by its row.
+      storedAt: StateFamily<number>
+      // Claude Code's own `timeFormat` setting; `auto` where it cannot be read.
+      timeFormat: string
       editing: SkinSlot
       usage: UsageSnap
       // The usage band's countdowns by limit label, as last drawn.

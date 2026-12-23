@@ -2534,3 +2534,38 @@ test('/skin calm off puts back the settings it changed, and keeps changes made m
   expect(JSON.stringify(listed)).toContain('nord (current)')
   expect(JSON.stringify(listed)).toMatch(/\| calm +\| off +\|/)
 })
+
+test('with time on, the footer and the prompt say when they were stored; rows never seen say nothing', async ($, on) => {
+  const clock = stubEngine(on)
+  const append = (door: string, uuid: string, message: object) => $.session.append({ door, uuid, message } as never).then(() => true, () => false)
+  const prompt = (requestId: string) =>
+    ({ ...SITE, surface: 'terminal', component: 'UserMessage', requestId, props: { text: 'fix the build', origin: { kind: 'composer' }, isExpanded: false } }) as const
+  const footer = (requestId: string) => ({ ...SITE, surface: 'terminal', component: 'TurnDuration', requestId, props: { word: 'Baked', durationMs: 64000 } }) as const
+  const DATED = /\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/
+
+  // An older kit (the pinned CI build) cannot append a row at all: nothing to check there.
+  if (!(await append('prompt', 'p1', { type: 'user', content: [{ type: 'text', text: 'fix the build' }] }))) {
+    return
+  }
+
+  await clock.advance(64_000)
+  await append('notice', 'f1', { type: 'system', name: 'turn_duration', content: [] })
+
+  const off = await $.ui.mount(footer('f1'))
+  expect(await off.find({ type: 'Text', text: DATED }), 'off by default').toBeUndefined()
+  await off.unmount()
+
+  await runSkin($, 'time on')
+  const seen = async (row: ReturnType<typeof prompt> | ReturnType<typeof footer>) => {
+    const ui = await $.ui.mount(row as never)
+    const found = await ui.find({ type: 'Text', text: DATED })
+    await ui.unmount()
+
+    return found !== undefined
+  }
+
+  expect(await seen(prompt('p1'))).toBe(true)
+  expect(await seen(footer('f1')), 'a turn that ended before the switch').toBe(true)
+  expect(await seen(prompt('p0')), 'a prompt from before the mod loaded').toBe(false)
+  expect(await seen(footer('f0'))).toBe(false)
+})

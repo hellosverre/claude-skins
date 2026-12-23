@@ -5,7 +5,7 @@ import { foldLines, shellResultOf, shellStatus } from '../hooks/shell'
 import { buildCustom, resolveSkin, SLOT_HELP, SLOTS, skinNames, withSlot } from '../hooks/custom'
 import { colourOf } from '../hooks/skin'
 import { runDesign } from '../hooks/designer'
-import { clipLines, diffstat, formatDuration, formatMs, pick, shortenPath } from '../hooks/format'
+import { clipLines, diffstat, formatDuration, formatMoment, formatMs, pick, shortenPath } from '../hooks/format'
 import { columnWidths, copyOf, cutCell, hardBreaks, padCell, splitReply, widthOf, wrapLines } from '../hooks/markdown'
 import { codeSvg, tokenize } from '../hooks/svg-code'
 import { CONTROL_SLOT, fitText, measure as measureAt, settled } from '../hooks/svg-kit'
@@ -1406,4 +1406,23 @@ test('chart and math cards say when their entrance ends', async () => {
     expect(card, `${name} draws`).not.toBeNull()
     expect(card?.entranceMs ?? 0, `${name} settles only after its last animation ends`).toBeGreaterThanOrEqual(animationEndsMs(card?.source ?? ''))
   }
+})
+
+test('a moment reads as date and time, on the clock Claude Code is set to', () => {
+  const afternoon = new Date(2026, 11, 22, 14, 52, 11).getTime()
+
+  expect(formatMoment(afternoon, 'auto')).toBe('2026-12-22 14:52:11')
+  expect(formatMoment(afternoon, '24-hour')).toBe('2026-12-22 14:52:11')
+  expect(formatMoment(afternoon, '%H:%M'), 'a strftime pattern keeps the 24-hour clock').toBe('2026-12-22 14:52:11')
+  expect(formatMoment(afternoon, '12-hour')).toBe('2026-12-22 2:52:11 PM')
+  expect(formatMoment(new Date(2026, 0, 2, 0, 5, 9).getTime(), '12-hour')).toBe('2026-01-02 12:05:09 AM')
+  expect(formatMoment(Date.UTC(2026, 0, 2, 3, 4, 5), '24-hour-utc')).toBe('2026-01-02 03:04:05 UTC')
+})
+
+test('/skin time is off until asked for, and a stored value survives', () => {
+  expect(DEFAULT_PREFS.time).toBe(false)
+  expect(runSkinCommand('time on', DEFAULT_PREFS, []).prefs.time).toBe(true)
+  expect(parsePrefs({ time: true }, []).time).toBe(true)
+  expect(parsePrefs({ time: 'yes' }, []).time).toBe(false)
+  expect(runSkinCommand('time', DEFAULT_PREFS, []).message).toBe('usage: /skin time on|off')
 })

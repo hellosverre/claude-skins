@@ -92,6 +92,7 @@ Built-in skins: `noir`, `tokyo-night`, `dracula`, `catppuccin`, `rose-pine`, `no
 | `shimmer` | The band of light across the spinner word |
 | `band` | The usage meters above the prompt |
 | `countdown` | Time left on each limit in the band |
+| `time` | Date and time on the turn footer (when it finished) and under your prompts (when you sent them); off by default. In your system's time zone, on a 12-hour clock or in UTC when Claude Code's `timeFormat` setting asks for it. In the desktop app your prompts keep Claude Code's own drawing |
 | `compact` | The Compact button in the band, with a nudge from 70% context (on by default) |
 | `clip` | Trim Claude Code's own shell output to its head and tail |
 | `markdown` | Alerts and task lists drawn |
