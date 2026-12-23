@@ -30,9 +30,9 @@ import { shortenPath } from './format'
 import { kindOf, summarize, toolLabel } from './tools'
 import { commandOf, errorLine, isQuiet, quietLabel } from './quiet'
 import { MAX_MARKDOWN, replySegments } from './reply'
-import { isDue, isNewer, LATEST_URL, STAR_NOTICE, starStep, updateNotice, versionOf } from './updates'
+import { isDue, isNewer, LATEST_URL, updateNotice, versionOf } from './updates'
 import { hyperlinksFrom, touchOf } from './links'
-import type { Checked, Star } from './updates'
+import type { Checked } from './updates'
 
 const SETTINGS = 'skins-settings'
 const GALLERY = 'skins-gallery'
@@ -637,18 +637,6 @@ async function checkForUpdate($: EngineInterface): Promise<boolean> {
   return false
 }
 
-async function askForStar($: EngineInterface): Promise<void> {
-  const step = starStep(await $.store.get('star'), await $.clock.now())
-
-  if (step.save !== undefined) {
-    await $.store.set('star', step.save satisfies Star)
-  }
-
-  if (step.ask) {
-    $.ui.toast(STAR_NOTICE, { timeoutMs: 12_000 })
-  }
-}
-
 async function commit($: EngineInterface, state: DesignState): Promise<void> {
   await update($, customAtom, () => state.custom)
   await update($, prefsAtom, () => state.prefs)
@@ -734,15 +722,9 @@ export const register: Register = on => {
     await retryTheme($)
 
     // Off the start's path: a slow or offline network must not hold the session up.
-    // The star ask waits a session when the update notice is showing; one toast at a time.
-    const logDebug = (error: unknown) => $.ui.log(error instanceof Error ? error.message : String(error), { to: 'debug' })
-    void checkForUpdate($)
-      .catch((error: unknown) => {
-        logDebug(error)
-        return false
-      })
-      .then(told => (told ? undefined : askForStar($)))
-      .catch(logDebug)
+    void checkForUpdate($).catch((error: unknown) => {
+      $.ui.log(error instanceof Error ? error.message : String(error), { to: 'debug' })
+    })
 
     // Only the spinner reads the frame, so a tick redraws the spinner and nothing else.
     ticker?.cancel()
