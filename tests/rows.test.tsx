@@ -42,6 +42,9 @@ const call = (tool: string, input: unknown, state: object = {}) => ({
   ...state,
 })
 
+// Claude Code 2.1.3xx asks a band for this; the pinned build's types do not know it, and a spread passes both.
+const NEWER_BAND = { isCollapsed: false }
+
 type Found = { props: Record<string, unknown>; children?: readonly unknown[] } | undefined
 
 // `find` matches text anywhere in a row, so a span's colour is read from its children.
@@ -1092,7 +1095,7 @@ const BAND = (surface: (typeof SURFACES)[number], isWorking: boolean) =>
     surface,
     component: 'AbovePrompt',
     requestId: 'band',
-    props: { hasSurvey: false, isWorking, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
+    props: { ...NEWER_BAND, hasSurvey: false, isWorking, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
   }) as const
 
 test('the band offers Compact, nudges at 70% context, and compacts on a press', async ($, on) => {
