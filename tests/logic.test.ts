@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { DEFAULT_PREFS, parsePrefs, runSkinCommand, TOGGLES, withCalm } from '../hooks/command'
+import { commandLine } from '../hooks/shell-rows'
 import { foldLines, shellResultOf, shellStatus } from '../hooks/shell'
 import { buildCustom, resolveSkin, SLOT_HELP, SLOTS, skinNames, withSlot } from '../hooks/custom'
 import { colourOf } from '../hooks/skin'
@@ -1425,4 +1426,11 @@ test('/skin time is off until asked for, and a stored value survives', () => {
   expect(parsePrefs({ time: true }, []).time).toBe(true)
   expect(parsePrefs({ time: 'yes' }, []).time).toBe(false)
   expect(runSkinCommand('time', DEFAULT_PREFS, []).message).toBe('usage: /skin time on|off')
+})
+
+test('a script is one line in the shell card header', () => {
+  expect(commandLine('pnpm test')).toBe('pnpm test')
+  expect(commandLine("python - <<'EOF'\nprint(1)\nprint(2)\nEOF")).toBe("python - <<'EOF' …")
+  expect(commandLine('\n  ls   -la\n')).toBe('ls -la')
+  expect(commandLine('')).toBe('')
 })

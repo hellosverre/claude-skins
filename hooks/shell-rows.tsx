@@ -1,4 +1,5 @@
 import { outputLine } from './code-rows'
+import { oneLine } from './format'
 import { copyButton, onBorder } from './rows'
 import type { Look } from './rows'
 import { foldLines, linesOf, shellStatus } from './shell'
@@ -15,12 +16,21 @@ export type Fold = { head: number; tail: number } | null
 // The key of the output's `▾ N more` control in the drawing's folds.
 export const OUTPUT_FOLD = 'fold-output'
 
+// The command on one line: `truncate-end` cuts each line of a script on its own, so a heredoc
+// would fill the header (#112). A cut-off script ends in `…`.
+export function commandLine(command: string): string {
+  const script = command.trim()
+
+  return script.includes('\n') ? `${oneLine(script)} …` : oneLine(script)
+}
+
 // Lines a stream may have before the drawing folds it, at the terminal card's 8 + 4.
 const FOLDS_PAST = 13
 
 export function shellRows(look: Look, command: string, result: ShellResult, isErrored: boolean, at: { stdout: Fold; stderr: Fold }) {
   const { Box, Button, Text } = look.ui
   const { palette } = look.skin
+  const title = commandLine(command)
   const lines = linesOf(result)
   const status = shellStatus(result, isErrored, look.prefs.icons === 'ascii')
   const fold = (stream: ShellLine[], at: Fold): Folded<ShellLine>[] => (at === null ? stream : foldLines(stream, at.head, at.tail))
@@ -50,7 +60,7 @@ export function shellRows(look: Look, command: string, result: ShellResult, isEr
           <Text wrap="truncate-end">
             <Text color={palette.run}>$ </Text>
             <Text color={palette.fg} bold>
-              {command === '' ? 'Output' : command}
+              {title === '' ? 'Output' : title}
             </Text>
           </Text>
         </Box>

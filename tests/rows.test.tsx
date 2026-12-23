@@ -2569,3 +2569,20 @@ test('with time on, the footer and the prompt say when they were stored; rows ne
   expect(await seen(prompt('p0')), 'a prompt from before the mod loaded').toBe(false)
   expect(await seen(footer('f0'))).toBe(false)
 })
+
+test('a script in the shell card header takes one line', async ($, on) => {
+  stubEngine(on)
+  on('tool.call', () => ({ result: { stdout: '1', stderr: '', interrupted: false } }) as never)
+  await $.tool.call({ tool: 'Bash', tool_use_id: 'sh1', command: "python - <<'EOF'\nprint(1)\nEOF" } as never)
+
+  const ui = await $.ui.mount({
+    ...SITE,
+    surface: 'terminal',
+    component: 'ToolResult',
+    requestId: 'sh1',
+    props: { tool_use_id: 'sh1', tool: 'Bash', output: { stdout: '1', stderr: '', interrupted: false }, isErrored: false },
+  })
+
+  expect(await ui.find({ type: 'Text', text: "python - <<'EOF' …" })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /print\(1\)/ })).toBeUndefined()
+})
