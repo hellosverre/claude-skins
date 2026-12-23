@@ -11,25 +11,34 @@
   <img alt="Claude Code 2.1.287+" src="https://img.shields.io/badge/Claude%20Code-2.1.287%2B-555?style=flat-square">
 </p>
 
-<p align="center">Tool calls with icons and timings, edits as diff cards, tables, code and Mermaid charts as cards,<br>a live usage band, and sixteen skins you can repaint or have Claude design for you.</p>
+<p align="center"><b>A new look for Claude Code.</b> Tool calls with icons and times, edits as diffs, tables, code and charts<br>drawn as cards, your usage above the prompt, and sixteen skins to pick from. Free and open source.</p>
 
-<img alt="Claude Code switching skins with /skin: a coding turn in Noir and Tokyo Night, then Mermaid chart cards in Dracula (xy chart), Catppuccin (sankey), Rosé Pine (radar) and Gruvbox (treemap)" src="docs/demo.gif">
-
-## Install
-
-Needs Claude Code **2.1.287** or later, in a terminal or the desktop app's Code tab. Run both inside Claude Code:
+**Install:** paste this into Claude Code, then run `/reload-plugins`.
 
 ```
-/plugin marketplace add hellosverre/claude-skins
+/plugin install skins --marketplace hellosverre/claude-skins
 ```
 
-```
-/plugin install skins@hellosverre-mods
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshot.png">
+    <img alt="Claude Code with skins: a turn that reads and edits a file, runs the tests and answers with a table, in the noir skin; then tokyo-night with a flowchart and catppuccin with a bar chart" src="docs/demo.gif" width="760">
+  </picture>
+</p>
 
-Restart Claude Code. The **noir** skin is on; type `/skin` to change it.
+<p align="center"><sub>Recorded in Claude Code 2.1.357 on Linux with scripted replies and <code>/skin expand on</code>.</sub></p>
 
-Looking for more mods? `/plugin install mod-store@hellosverre-mods`, then `/mods` browses and installs about 2,700 of them from a pane, showing what each one can access first.
+The **noir** skin is on after the install. Type `/skin` to pick another, `/skin off` for Claude Code's own look.
+
+Needs Claude Code **2.1.287** or later. It draws in the terminal and, on Windows, in the desktop app's Code tab.
+**On a Mac, use the terminal:** in the desktop app only the usage band and the commands work so far
+([#102](https://github.com/hellosverre/claude-skins/issues/102)).
+
+From a shell instead (Claude Code 2.1.292 or later):
+
+```bash
+claude plugin install skins --marketplace hellosverre/claude-skins
+```
 
 ## Update
 
@@ -43,7 +52,7 @@ claude plugin marketplace update hellosverre-mods
 claude plugin update skins@hellosverre-mods
 ```
 
-Then restart Claude Code. Open sessions keep the version they started with.
+Then run `/reload-plugins` in open sessions, or start a new one.
 
 ## Uninstall
 
@@ -92,6 +101,7 @@ Built-in skins: `noir`, `tokyo-night`, `dracula`, `catppuccin`, `rose-pine`, `no
 | `shimmer` | The band of light across the spinner word |
 | `band` | The usage meters above the prompt |
 | `countdown` | Time left on each limit in the band |
+| `time` | Date and time on the turn footer (when it finished) and under your prompts (when you sent them); off by default. In your system's time zone, on a 12-hour clock or in UTC when Claude Code's `timeFormat` setting asks for it. In the desktop app your prompts keep Claude Code's own drawing |
 | `compact` | The Compact button in the band, with a nudge from 70% context (on by default) |
 | `clip` | Trim Claude Code's own shell output to its head and tail |
 | `markdown` | Alerts and task lists drawn |
@@ -190,10 +200,17 @@ return drawn ?? <Markdown text={text} />
 
 ## Compatibility
 
-Checked by hand on Windows (terminal and desktop app, 0.3.0) and run on Linux (terminal, 0.5.0,
-Claude Code 2.1.288, 168 engine tests). [CI](.github/workflows/ci.yml) runs the tests, the
-manifest checks and the type check on Linux, Windows and macOS. macOS, VS Code and mobile have
-not been looked at by hand. The surface × OS matrix and
+| Where | State |
+|---|---|
+| Terminal, Linux | Run and looked at for this release, on Claude Code 2.1.288 and 2.1.357 |
+| Terminal, Windows and macOS | Tests run there on every push; looked at by hand on Windows at 0.3.0, on macOS by users |
+| Desktop app, Windows | Looked at by hand at 0.3.0 |
+| Desktop app, macOS | **Partly works.** The usage band and `/skin` commands work. Tool rows, tables, code, the spinner and the footer stay the app's own ([#102](https://github.com/hellosverre/claude-skins/issues/102)). I have no Mac to find out why on, so a report from the newest version helps |
+| Desktop app, WSL or SSH session | No: Claude Code [does not run a mod](https://code.claude.com/docs/en/plugins/mods#where-mods-run) installed on your computer there |
+| Remote Control | Drawn in the terminal on your machine only, as for [every mod](https://code.claude.com/docs/en/plugins/mods#where-mods-run); the phone, web or desktop view stays plain |
+| VS Code, mobile | Not looked at |
+
+The surface × OS matrix and
 render times per row are in [docs/compat.md](docs/compat.md). To measure on your machine:
 
 ```bash
@@ -219,6 +236,8 @@ scripts/bench.sh
 | A failed shell call that hands back error text, not its record | stdout and stderr arrive merged, so the whole text is drawn as stderr | `shellResultOf` in [`hooks/shell.ts`](hooks/shell.ts) |
 | A command sent to the background, or output that is an image | Claude Code's own row, which says where it went or draws the image | `keepsOwnRow` in [`hooks/shell.ts`](hooks/shell.ts); test "/skin shell off gives shell output back…" |
 | Shell cards and tool timings after `/resume` | No command in the header and no time: both are recorded as the call runs | `commandAtom`, `durationAtom` in [`hooks/register.tsx`](hooks/register.tsx) |
+| A message that starts with a slash command, on the terminal | Claude Code's own `❯` row, with no outline and no time: it draws those rows without asking mods ([#111](https://github.com/hellosverre/claude-skins/issues/111)) | seen on 2.1.288 and 2.1.357 |
+| `/skin time` after `/resume` | Earlier rows show no time: it is recorded as each row is stored | `storedAtAtom` in [`hooks/register.tsx`](hooks/register.tsx) |
 | Slash-command errors and `/skin`'s own output | Claude Code's own row | test "slash-command output with key: value lines is a table, prose keeps its row" |
 | `/skin calm` and Claude Code's spinner | Calm hands the spinner back to Claude Code, whose own spinner still moves | `Spinner` in [`hooks/register.tsx`](hooks/register.tsx) |
 | The settings pane on mobile | A line saying to use the terminal or the desktop app | `Pane` in [`hooks/register.tsx`](hooks/register.tsx) |
@@ -235,7 +254,7 @@ the README does not say.
 |---|---|---|---|---|---|---|
 | How | Function-hooks plugin | Function-hooks plugin | Function-hooks plugin, a Prismantis fork | Patches Claude Code's JavaScript; reapply after each update | Function-hooks mod | Status line command |
 | Claude Code | 2.1.287+ | 2.1.287+ | 2.1.289+ | Verified on 2.1.162 | 2.1.286+ | |
-| Platforms named | Windows by hand, Linux by tests; CI on Linux, Windows, macOS ([compat](docs/compat.md)) | macOS terminal by hand; CI on macOS, Linux, Windows | | Windows, macOS, Linux | Terminal and desktop app | Windows guide in its docs |
+| Platforms named | Windows and Linux by hand; CI on Linux, Windows, macOS ([compat](docs/compat.md)) | macOS terminal by hand; CI on macOS, Linux, Windows | | Windows, macOS, Linux | Terminal and desktop app | Windows guide in its docs |
 | Themes | 16, repaint any colour, or have Claude design one | 15 and `mono`, 20 colour slots | 15 | Your own, for Claude Code's whole UI | | Powerline themes |
 | Recolours Claude Code's own UI | No | No | No | **Yes** | No | No |
 | Tool rows | Icons, timings, rail; **open to the input and answer** | 4 styles | | | No | No |
@@ -265,7 +284,7 @@ back to a code card. What skins plans next is in [ROADMAP.md](ROADMAP.md).
 ## Privacy
 
 skins draws and remembers, nothing else. It reads the session directory, your context and plan
-usage, the theme setting and `SKINS_THEME` / `COLORFGBG`, and keeps its settings in the mod store.
+usage, the theme and time format settings and `SKINS_THEME` / `COLORFGBG`, and keeps its settings in the mod store.
 Its one network call is the daily version check: a GET of this repo's
 [`plugin.json`](.claude-plugin/plugin.json) on `raw.githubusercontent.com`, sending nothing. On `auto`
 it asks the OS for light or dark mode (`defaults` on macOS, `gsettings` on GNOME). It compacts or

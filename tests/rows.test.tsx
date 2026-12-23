@@ -42,6 +42,9 @@ const call = (tool: string, input: unknown, state: object = {}) => ({
   ...state,
 })
 
+// Claude Code 2.1.3xx asks a band for this; the pinned build's types do not know it, and a spread passes both.
+const NEWER_BAND = { isCollapsed: false }
+
 type Found = { props: Record<string, unknown>; children?: readonly unknown[] } | undefined
 
 // `find` matches text anywhere in a row, so a span's colour is read from its children.
@@ -1092,7 +1095,7 @@ const BAND = (surface: (typeof SURFACES)[number], isWorking: boolean) =>
     surface,
     component: 'AbovePrompt',
     requestId: 'band',
-    props: { hasSurvey: false, isWorking, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
+    props: { ...NEWER_BAND, hasSurvey: false, isWorking, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
   }) as const
 
 test('the band offers Compact, nudges at 70% context, and compacts on a press', async ($, on) => {
@@ -2533,4 +2536,56 @@ test('/skin calm off puts back the settings it changed, and keeps changes made m
   const listed = await runSkin($, 'list')
   expect(JSON.stringify(listed)).toContain('nord (current)')
   expect(JSON.stringify(listed)).toMatch(/\| calm +\| off +\|/)
+})
+
+test('with time on, the footer and the prompt say when they were stored; rows never seen say nothing', async ($, on) => {
+  const clock = stubEngine(on)
+  const append = (door: string, uuid: string, message: object) => $.session.append({ door, uuid, message } as never).then(() => true, () => false)
+  const prompt = (requestId: string) =>
+    ({ ...SITE, surface: 'terminal', component: 'UserMessage', requestId, props: { text: 'fix the build', origin: { kind: 'composer' }, isExpanded: false } }) as const
+  const footer = (requestId: string) => ({ ...SITE, surface: 'terminal', component: 'TurnDuration', requestId, props: { word: 'Baked', durationMs: 64000 } }) as const
+  const DATED = /\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/
+
+  // An older kit (the pinned CI build) cannot append a row at all: nothing to check there.
+  if (!(await append('prompt', 'p1', { type: 'user', content: [{ type: 'text', text: 'fix the build' }] }))) {
+    return
+  }
+
+  await clock.advance(64_000)
+  await append('notice', 'f1', { type: 'system', name: 'turn_duration', content: [] })
+
+  const off = await $.ui.mount(footer('f1'))
+  expect(await off.find({ type: 'Text', text: DATED }), 'off by default').toBeUndefined()
+  await off.unmount()
+
+  await runSkin($, 'time on')
+  const seen = async (row: ReturnType<typeof prompt> | ReturnType<typeof footer>) => {
+    const ui = await $.ui.mount(row as never)
+    const found = await ui.find({ type: 'Text', text: DATED })
+    await ui.unmount()
+
+    return found !== undefined
+  }
+
+  expect(await seen(prompt('p1'))).toBe(true)
+  expect(await seen(footer('f1')), 'a turn that ended before the switch').toBe(true)
+  expect(await seen(prompt('p0')), 'a prompt from before the mod loaded').toBe(false)
+  expect(await seen(footer('f0'))).toBe(false)
+})
+
+test('a script in the shell card header takes one line', async ($, on) => {
+  stubEngine(on)
+  on('tool.call', () => ({ result: { stdout: '1', stderr: '', interrupted: false } }) as never)
+  await $.tool.call({ tool: 'Bash', tool_use_id: 'sh1', command: "python - <<'EOF'\nprint(1)\nEOF" } as never)
+
+  const ui = await $.ui.mount({
+    ...SITE,
+    surface: 'terminal',
+    component: 'ToolResult',
+    requestId: 'sh1',
+    props: { tool_use_id: 'sh1', tool: 'Bash', output: { stdout: '1', stderr: '', interrupted: false }, isErrored: false },
+  })
+
+  expect(await ui.find({ type: 'Text', text: "python - <<'EOF' …" })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /print\(1\)/ })).toBeUndefined()
 })

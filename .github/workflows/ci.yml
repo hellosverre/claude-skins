@@ -24,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # xcode-27 is GitHub's macOS 27 arm64 image; macos-latest often gets no machine and is cancelled after 15 minutes.
+        os: [ubuntu-latest, windows-latest, xcode-27]
         claude: ['2.1.288']
         include:
           - os: ubuntu-latest

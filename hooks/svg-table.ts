@@ -1,5 +1,5 @@
 import type { Align, Table } from './markdown'
-import { wrapLines } from './markdown'
+import { shownTable, wrapLines } from './markdown'
 import type { Palette } from './skin'
 import { CONTROL_SLOT, escape, HEADER_MID, measure as measureAt, MONO, riseDelay, staggerEnd, staggerStep, svgCard } from './svg-kit'
 
@@ -181,7 +181,8 @@ function fitAround(table: Table, cardWidth: number, reserve: number): number[] {
 
 // `width` is the room the reply gives the card, in pixels; it is clamped to a sane range.
 // `hasControl` keeps the header's right end free for a Copy button laid over it.
-export function tableSvg(table: Table, palette: Palette, width: number, hasControl = false): SvgTable {
+export function tableSvg(source: Table, palette: Palette, width: number, hasControl = false): SvgTable {
+  const table = shownTable(source)
   const cardWidth = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width)))
   const reserve = hasControl ? CONTROL_SLOT : 0
   const widths = fitAround(table, cardWidth, reserve)

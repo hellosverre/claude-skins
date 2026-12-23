@@ -45,11 +45,12 @@ const done = { isRunning: false, isErrored: false, isInterrupted: false }
 // A turn as the skin would draw it, built from the same rows the transcript uses.
 function preview(look: Look, width: number) {
   const { Box } = look.ui
+  const at = (time: string) => (look.prefs.time ? `2026-12-22 ${time}` : undefined)
   const word = look.skin.done[0] ?? 'Done'
 
   return (
     <Box flexDirection="column" borderStyle="round" borderColor={look.skin.palette.muted} paddingX={1}>
-      {promptRow(look, 'add rate limiting to the hub api')}
+      {promptRow(look, 'add rate limiting to the hub api', undefined, at('14:51:30'))}
       {toolRow(look, { tool: 'Bash', input: {}, ...done }, 'run', 'pnpm test --filter hub', { ms: 2140 })}
       {toolRow(look, { tool: 'Edit', input: {}, ...done }, 'write', 'apps/hub/src/server.ts', {
         ms: 380,
@@ -62,7 +63,7 @@ function preview(look: Look, width: number) {
         { tool: 'Grep', input: {}, ...done },
       ])}
       {tableRows(look, SAMPLE, Math.max(20, width - 4))}
-      {footerRow(look, word, 41_000, { tools: 6, added: 18, removed: 3 })}
+      {footerRow(look, word, 41_000, { tools: 6, added: 18, removed: 3 }, at('14:52:11'))}
     </Box>
   )
 }
@@ -116,6 +117,7 @@ export function settingsPane(look: Look, ui: PaneUi, model: SettingsModel, actio
         {toggle('shimmer', 's', prefs.shimmer)}
         {toggle('band', 'b', prefs.band)}
         {toggle('countdown', 'w', prefs.countdown)}
+        {toggle('time', 'v', prefs.time)}
         {toggle('clip', 'c', prefs.clipOutput)}
         {toggle('markdown', 'm', prefs.markdown)}
         {toggle('quiet', 'q', prefs.quiet)}

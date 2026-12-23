@@ -36,6 +36,23 @@ export function formatMs(ms: number): string {
   return ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : formatDuration(ms)
 }
 
+// A moment in the machine's time zone, `2026-12-22 14:52:11`. Claude Code's `timeFormat` setting
+// can ask for a 12-hour clock or UTC; `auto` and its strftime patterns read as 24-hour.
+export function formatMoment(ms: number, timeFormat: string): string {
+  const at = new Date(ms)
+  const isUtc = timeFormat === '24-hour-utc'
+  const two = (value: number) => String(value).padStart(2, '0')
+  const [year, month, day, hours, minutes, seconds] = isUtc
+    ? [at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate(), at.getUTCHours(), at.getUTCMinutes(), at.getUTCSeconds()]
+    : [at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes(), at.getSeconds()]
+  const date = `${year}-${two(month + 1)}-${two(day)}`
+  const rest = `${two(minutes)}:${two(seconds)}`
+
+  return timeFormat === '12-hour'
+    ? `${date} ${hours % 12 === 0 ? 12 : hours % 12}:${rest} ${hours < 12 ? 'AM' : 'PM'}`
+    : `${date} ${two(hours)}:${rest}${isUtc ? ' UTC' : ''}`
+}
+
 // Lines added and removed, read from an Edit or Write record's patch.
 export function diffstat(output: unknown): { added: number; removed: number } | null {
   const patch = (output as { structuredPatch?: unknown } | null)?.structuredPatch
