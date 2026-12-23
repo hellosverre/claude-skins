@@ -247,6 +247,7 @@ test('a markdown link in a table cell reads as its text', () => {
   expect(cellText('see [a](https://a.com) and [b](https://b.com)')).toBe('see a and b')
   expect(cellText('[docs](https://test.com "Title")')).toBe('docs')
   expect(cellText('[!99](https://gitlab.com/storable/devops/charts/gustp-application/-/merge_requests/99)')).toBe('!99')
+  expect(cellText('[Comet](https://en.wikipedia.org/wiki/Comet_(tail)) (new)')).toBe('Comet (new)')
   expect(cellText('plain [brackets] and (parens)')).toBe('plain [brackets] and (parens)')
   expect(cellText('![logo](https://test.com/logo.png)')).toBe('![logo](https://test.com/logo.png)')
 })
@@ -298,6 +299,7 @@ test('a wrapped cell keeps each piece of link text with its URL', () => {
     [{ text: 'beta', href: 'https://x.com' }],
     [{ text: 'gamma', href: null }],
   ])
+  expect(wrapLinked('[tail](https://en.wikipedia.org/wiki/Comet_(tail))', 80)).toEqual([[{ text: 'tail', href: 'https://en.wikipedia.org/wiki/Comet_(tail)' }]])
   expect(wrapLinked('plain  words', 80)).toEqual([[{ text: 'plain words', href: null }]])
   expect(wrapLinked('', 80)).toEqual([[]])
 })

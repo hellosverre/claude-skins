@@ -51,8 +51,9 @@ export function hardBreaks(markdown: string): string {
 const clean = (cell: string): string =>
   cell.replace(/\*\*|__|`/g, '').replace(/\\\|/g, '|').trim()
 
-// A markdown link: [text](url), with an optional "title". An image (![alt](src)) is not one.
-const LINK = /(?<!!)\[([^[\]]+)\]\(\s*<?([^\s()<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g
+// A markdown link: [text](url), with an optional "title". The URL may hold pairs of parentheses,
+// as Wikipedia's do. An image (![alt](src)) is not one.
+const LINK = /(?<!!)\[([^[\]]+)\]\(\s*<?((?:[^\s()<>]|\([^\s()<>]*\))+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g
 
 // Cell text as drawn: each markdown link becomes its link text.
 export const cellText = (cell: string): string => cell.replace(LINK, '$1')
