@@ -1,21 +1,28 @@
 # Compatibility and performance
 
-What skins 0.5.0 has been checked on, and how fast it draws. Only what was actually run is
+What skins has been checked on, and how fast it draws. Only what was actually run is
 marked as verified; everything else says so.
 
 ## Surface × OS
 
 | Surface | Windows | macOS | Linux |
 |---|---|---|---|
-| Terminal | **Verified at 0.3.0** by the author: 120 engine tests, manual use. CI from 0.5.0: engine tests, validate, tsc | CI from 0.5.0: engine tests, validate, tsc; never looked at | **Verified at 0.5.0**: 168 engine tests, benchmark below, Claude Code 2.1.288 |
-| Desktop app (Code tab) | **Verified at 0.3.0** by the author: manual use | Untested. One report of skins loading but drawing nothing ([#102](https://github.com/hellosverre/claude-skins/issues/102)) | No desktop app on Linux; the desktop path runs in the engine tests and the benchmark only |
-| Desktop app, a CLI session viewed through Remote Control | The usage band does not show ([#103](https://github.com/hellosverre/claude-skins/issues/103)); the rest is untested | Untested | No desktop app on Linux |
+| Terminal | **Verified at 0.3.0** by the author: 120 engine tests, manual use. CI from 0.5.0: engine tests, validate, tsc | CI from 0.5.0: engine tests, validate, tsc. A user runs it in the desktop app's Terminal panel (0.5.16) | **Verified at 0.6.0**: 280 engine tests and a real session in a terminal emulator, on Claude Code 2.1.288 and 2.1.357. Benchmark below from 0.5.0 |
+| Desktop app (Code tab) | **Verified at 0.3.0** by the author: manual use | **Partly works**, from users' reports on 0.5.16 ([#102](https://github.com/hellosverre/claude-skins/issues/102)): see below | No desktop app on Linux; the desktop path runs in the engine tests and the benchmark only |
+| Desktop app, a CLI session viewed through Remote Control | Not drawn there ([#103](https://github.com/hellosverre/claude-skins/issues/103)): see below | Not drawn there | No desktop app on Linux |
 | VS Code | Untested | Untested | Untested |
 | Mobile | Untested | Untested | Untested |
 
-**A Remote Control view is not a supported surface yet.** skins runs in the CLI process that owns
-the session; in the desktop app's view of it the usage band does not show, and why is not traced
-yet. For the band, use the terminal, or start the session in the desktop app itself.
+**The desktop app on macOS draws only part of skins.** Three people reported it. On desktop app
+7.37095.0 with Claude Code 2.1.325, the usage band draws and recolours, `/skin` commands answer and
+the `design` tool works, while tool rows, replies with tables or code, the spinner and the footer
+stay the app's own. On app 5.11492.5 the band did not show either. The same install draws in full
+in the app's Terminal panel. So the mod loads and runs, and the transcript rows are not drawn
+through it. Why is not known: I have no Mac to look on.
+
+**A Remote Control view does not draw mods.** Claude Code's docs say a mod's drawing appears "in the
+terminal on your machine" ([Where mods run](https://code.claude.com/docs/en/plugins/mods#where-mods-run)).
+For the band, use the terminal, or start the session in the desktop app itself.
 
 **VS Code and mobile have no path of their own.** Both surfaces offer `Svg`, so they take the
 same branch as the desktop app: vector cards, icon rows, the desktop spinner
@@ -27,7 +34,7 @@ The tests run in Claude Code's own test host (`claude plugin test .`), which dra
 element tree but not a real terminal or window. A test passing on Linux for the `desktop` surface
 means the tree is right, not that the desktop app was looked at.
 
-**Tested with:** Claude Code 2.1.288 on Linux, 2026-10-10 (0.4.0 and 0.5.0). [CI](../.github/workflows/ci.yml) runs the engine tests, `claude plugin validate` and the type check on Linux, Windows and macOS on every push to main. A CI pass is not a hand check: it is marked as CI above. The README badge's minimum, 2.1.287,
+**Tested with:** Claude Code 2.1.288 and 2.1.357 on Linux, 2026-12-23 (0.6.0). [CI](../.github/workflows/ci.yml) runs the engine tests, `claude plugin validate` and the type check on Linux, Windows and macOS on every push to main. A CI pass is not a hand check: it is marked as CI above. The README badge's minimum, 2.1.287,
 is the version 0.3.0 was built against.
 
 ## Performance
