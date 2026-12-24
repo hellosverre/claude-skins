@@ -5,7 +5,8 @@ import type { Segment, Table } from './markdown'
 // fences, or a run of `key: value` lines (`/cost`, `/status`) as a two-column table. Null
 // when there is nothing to draw, so the row keeps Claude Code's drawing.
 
-const PAIR = /^\s*([^:|`]{1,40}?):\s+(\S.*?)\s*$/
+// `/context` puts a run of bar glyphs before a label; it does not count towards the 40.
+const PAIR = /^\s*((?:[\u26c0-\u26ff]\s+)*[^:|`]{1,40}?):\s+(\S.*?)\s*$/
 
 // Colour codes some commands still print; a card cannot show them.
 const ANSI = /\u001b\[[0-9;]*m/g

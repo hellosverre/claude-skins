@@ -92,3 +92,10 @@ test('command output: pairs become a table, prose and a lone pair do not', () =>
   expect(commandSegments('\u001b[2mA:\u001b[0m 1\nB: 2', 'x')?.[0]).toMatchObject({ rows: [['A', '1'], ['B', '2']] })
   expect(commandSegments('Usage\n\n| a | b |\n|---|---|\n| 1 | 2 |', 'context')?.map(segment => segment.kind)).toEqual(['text', 'table'])
 })
+
+test('command output: the bar before a /context row does not count towards the label length', () => {
+  const bar = '⛶ '.repeat(10) + '  '
+  const context = commandSegments(`${bar}⛁ MCP tools: 2k (1%)\n${bar}🔧 MCP server instructions: 1.3k (0.3%)\n${bar}⛁ Skills: 3k (1.5%)`, 'context')
+
+  expect(context?.map(segment => segment.kind)).toEqual(['table'])
+})
